@@ -1,0 +1,9 @@
+from django.urls import path
+
+from .views import GlobalSearchView, PublicStatsView, SiteSettingsView
+
+urlpatterns = [
+    path("stats/", PublicStatsView.as_view(), name="public-stats"),
+    path("search/", GlobalSearchView.as_view(), name="global-search"),
+    path("settings/", SiteSettingsView.as_view(), name="site-settings"),
+]

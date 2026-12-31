@@ -1,0 +1,80 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5.5rem;
+  }
+
+  body {
+    @apply bg-[#F5F3ED] text-[#101827] dark:bg-[#101827] dark:text-[#F5F3ED] antialiased selection:bg-[#FFD54A]/60 selection:text-[#101827];
+    font-family: var(--font-hind-siliguri), var(--font-inter), system-ui, sans-serif;
+    line-height: 1.8;
+  }
+
+  h1, h2, h3, h4 {
+    @apply tracking-tight;
+    line-height: 1.35;
+  }
+}
+
+@layer components {
+  .card-surface {
+    @apply bg-white dark:bg-[#162032] border border-slate-200/80 dark:border-white/10 rounded-2xl shadow-sm transition-all duration-200;
+  }
+
+  .card-interactive {
+    @apply card-surface hover:shadow-md hover:border-[#43C6DB]/60 dark:hover:border-[#43C6DB]/50 hover:-translate-y-0.5;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#FFD54A] text-[#101827] font-bold text-sm shadow-sm hover:brightness-95 active:scale-[0.99] transition-all duration-150;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-white dark:bg-[#162032] text-[#101827] dark:text-[#F5F3ED] font-semibold text-sm border border-slate-200/90 dark:border-white/15 hover:border-[#43C6DB] dark:hover:border-[#43C6DB] shadow-sm transition-all duration-150;
+  }
+
+  .btn-navy {
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#101827] text-white dark:bg-[#FFD54A] dark:text-[#101827] font-semibold text-sm shadow-sm hover:opacity-90 active:scale-[0.99] transition-all duration-150;
+  }
+
+  .badge-topic {
+    @apply inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#43C6DB]/15 text-[#0E6B7A] dark:bg-[#43C6DB]/15 dark:text-[#43C6DB] border border-[#43C6DB]/30;
+  }
+
+  .badge-marks {
+    @apply inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-[#FFD54A]/20 text-[#6B4F00] dark:bg-[#FFD54A]/15 dark:text-[#FFD54A] border border-[#FFD54A]/40;
+  }
+
+  .skeleton {
+    @apply animate-pulse rounded-xl bg-slate-200/80 dark:bg-white/10;
+  }
+}
+
+/* Crisp custom scrollbars for sidebars and tables */
+.thin-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.thin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: rgba(16, 24, 39, 0.16);
+  border-radius: 999px;
+}
+.dark .thin-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+/* Lesson typography polish */
+.lesson-prose {
+  font-size: 1.0625rem; /* 17px */
+  line-height: 1.85;
+}
+.lesson-prose p {
+  @apply text-slate-700 dark:text-slate-200;
+}
