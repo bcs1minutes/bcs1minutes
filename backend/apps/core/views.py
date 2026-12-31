@@ -1,3 +1,6 @@
+import hmac
+import os
+
 from django.contrib.auth import get_user_model
 from django.db.models import Q
 from rest_framework import permissions
@@ -87,3 +90,17 @@ class SiteSettingsView(APIView):
                 setattr(obj, field, request.data[field])
         obj.save()
         return Response({"ok": True})
+
+
+class VerifyActionPasswordView(APIView):
+    """Verifies ADMIN_ACTION_PASSWORD from backend/.env before Admin Edit/Delete actions."""
+    permission_classes = [IsPlatformAdmin]
+
+    def post(self, request):
+        expected = os.getenv("ADMIN_ACTION_PASSWORD", "").strip()
+        provided = str(request.data.get("password", "")).strip()
+        if not expected:
+            return Response({"ok": False, "detail": "ADMIN_ACTION_PASSWORD is not configured in .env"}, status=400)
+        if hmac.compare_digest(provided, expected):
+            return Response({"ok": True})
+        return Response({"ok": False, "detail": "ভুল পাসওয়ার্ড! Edit/Delete অনুমোদিত নয়।"}, status=403)

@@ -1,3 +1,5 @@
+import os
+
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 
@@ -40,16 +42,26 @@ class Command(BaseCommand):
                     )
 
     def handle(self, *args, **options):
-        # Demo Admin account (never overwrites existing password/user)
-        admin_email = "admin@bcs1minutes.com"
-        if not User.objects.filter(email=admin_email).exists():
+        # Admin account synced from backend/.env (ADMIN_EMAIL & ADMIN_PASSWORD)
+        admin_email = os.getenv("ADMIN_EMAIL", "admin@bcs1minutes.com").strip()
+        admin_password = os.getenv("ADMIN_PASSWORD", "ChangeMe@12345").strip()
+        admin_user = User.objects.filter(email=admin_email).first()
+        if not admin_user:
             User.objects.create_superuser(
                 email=admin_email,
-                username="admin",
-                password="ChangeMe@12345",
+                username=admin_email.split("@")[0] or "admin",
+                password=admin_password,
                 full_name="BCS1Minutes Admin",
                 role=User.Role.ADMIN,
             )
+            self.stdout.write(self.style.SUCCESS(f"Created admin account from .env: {admin_email}"))
+        elif os.getenv("ADMIN_PASSWORD"):
+            admin_user.set_password(admin_password)
+            admin_user.role = User.Role.ADMIN
+            admin_user.is_staff = True
+            admin_user.is_superuser = True
+            admin_user.save(update_fields=["password", "role", "is_staff", "is_superuser"])
+            self.stdout.write(self.style.SUCCESS(f"Synced admin password from .env for: {admin_email}"))
 
         subjects_data = [
             ("bangladesh-affairs", "বাংলাদেশ বিষয়াবলি", "🇧🇩", "৩০ নম্বর", "সংবিধান, মুক্তিযুদ্ধ, ইতিহাস, অর্থনীতি, ভৌগোলিক পরিচিতি ও শাসনব্যবস্থা।"),

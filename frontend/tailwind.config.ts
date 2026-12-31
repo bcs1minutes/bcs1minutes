@@ -16,7 +16,7 @@ const config: Config = {
         brandCyan: "#43C6DB",
       },
       fontFamily: {
-        sans: ["var(--font-hind-siliguri)", "var(--font-inter)", "system-ui", "sans-serif"],
+        sans: ["var(--font-noto-bengali)", "var(--font-inter)", "system-ui", "sans-serif"],
         english: ["var(--font-inter)", "system-ui", "sans-serif"],
       },
       boxShadow: {

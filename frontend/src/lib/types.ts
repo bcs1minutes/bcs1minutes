@@ -47,6 +47,8 @@ export interface LessonDetail extends LessonSummary {
   subject_icon?: string;
   section_title?: string;
   subtopic_title?: string;
+  seo_title?: string;
+  seo_description?: string;
   youtube_url: string;
   important_notes: string[];
   blocks: LessonBlock[];

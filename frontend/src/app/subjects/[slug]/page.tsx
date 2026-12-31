@@ -1,18 +1,21 @@
 "use client";
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
   ArrowRight,
   BookOpen,
+  ChevronDown,
   ChevronRight,
   Clock,
   FileText,
-  FolderOpen,
+  GraduationCap,
   Search,
 } from "lucide-react";
 import { apiFetch, toBengaliNumber } from "@/lib/api";
 import type { SubjectDetail } from "@/lib/types";
+import { SubjectIcon, getSubjectMeta } from "@/components/SubjectIcon";
 
 export default function SubjectDetailPage() {
   const params = useParams<{ slug: string }>();
@@ -20,6 +23,11 @@ export default function SubjectDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [q, setQ] = useState("");
+  const [openSections, setOpenSections] = useState<Record<number, boolean>>({});
+
+  const toggleSection = (secId: number) => {
+    setOpenSections((prev) => ({ ...prev, [secId]: !prev[secId] }));
+  };
 
   useEffect(() => {
     if (!params?.slug) return;
@@ -71,6 +79,8 @@ export default function SubjectDetailPage() {
     );
   }
 
+  const meta = getSubjectMeta(subject.slug);
+  const isBangladesh = subject.slug === "bangladesh-affairs";
   const normalizedQ = q.trim().toLowerCase();
   const filteredLessons = (subject.lessons || []).filter(
     (l) =>
@@ -103,26 +113,45 @@ export default function SubjectDetailPage() {
 
       {/* Subject Hero Banner */}
       <section className="card-surface overflow-hidden mb-8">
-        <div className="bg-[#101827] text-white p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center gap-5">
-          <div className="w-16 h-16 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center text-4xl shrink-0">
-            {subject.icon}
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex flex-wrap items-center gap-2 mb-2">
-              {subject.marks && (
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#FFD54A] text-[#101827]">
-                  নম্বর বণ্টন: {subject.marks}
+        <div
+          className={`relative bg-gradient-to-r ${meta.bannerGradient} text-white p-6 sm:p-9 overflow-hidden`}
+        >
+          {isBangladesh && (
+            <>
+              <Image
+                src="/images/bangladesh-constitution.jpg"
+                alt="বাংলাদেশ বিষয়াবলি কভার ব্যানার"
+                fill
+                priority
+                sizes="(max-width: 1024px) 100vw, 960px"
+                className="object-cover opacity-25"
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-[#101827]/95 via-[#101827]/80 to-[#101827]/50" />
+            </>
+          )}
+          <div className="relative flex flex-col sm:flex-row sm:items-center gap-5">
+            <SubjectIcon
+              slug={subject.slug}
+              size="lg"
+              className="bg-white/10 border-white/20 text-[#FFD54A] dark:bg-white/10"
+            />
+            <div className="flex-1 min-w-0">
+              <div className="flex flex-wrap items-center gap-2 mb-2">
+                {subject.marks && (
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#FFD54A] text-[#101827]">
+                    নম্বর বণ্টন: {subject.marks}
+                  </span>
+                )}
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#43C6DB]/20 text-[#43C6DB] border border-[#43C6DB]/30">
+                  {toBengaliNumber(subject.topics_count)} টপিক ·{" "}
+                  {toBengaliNumber(subject.lessons_count)} পাঠ
                 </span>
-              )}
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#43C6DB]/20 text-[#43C6DB] border border-[#43C6DB]/30">
-                {toBengaliNumber(subject.topics_count)} টপিক ·{" "}
-                {toBengaliNumber(subject.lessons_count)} পাঠ
-              </span>
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-bold leading-snug">{subject.name}</h1>
+              <p className="text-sm sm:text-base text-slate-200 mt-1.5 leading-relaxed">
+                {subject.description}
+              </p>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold leading-snug">{subject.name}</h1>
-            <p className="text-sm sm:text-base text-slate-300 mt-1.5 leading-relaxed">
-              {subject.description}
-            </p>
           </div>
         </div>
 
@@ -149,77 +178,106 @@ export default function SubjectDetailPage() {
         </div>
       </section>
 
-      {/* Curriculum View: Hierarchical when no search query & sections exist */}
+      {/* Collapsible Curriculum View (hidden by default with sleek chevron + gradient icon) */}
       {!normalizedQ && hasHierarchy ? (
-        <div className="space-y-6">
+        <div className="space-y-4">
           {subject.sections.map((section) => {
             const topicsWithLessons = (section.topics || []).filter(
               (t) => (t.lessons || []).length > 0
             );
             if (topicsWithLessons.length === 0) return null;
+            const isOpen = Boolean(openSections[section.id]);
+            const totalParts = topicsWithLessons.reduce(
+              (acc, t) => acc + (t.lessons || []).length,
+              0
+            );
+
             return (
               <section key={section.id} className="card-surface overflow-hidden">
-                <div className="px-6 py-4 bg-slate-50 dark:bg-white/[0.03] border-b border-slate-200/80 dark:border-white/10 flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-[#43C6DB]/15 text-[#0E6B7A] dark:text-[#43C6DB] flex items-center justify-center shrink-0">
-                    <FolderOpen className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h2 className="font-bold text-lg text-[#101827] dark:text-white">
-                      {section.title}
-                    </h2>
-                    {section.description && (
-                      <p className="text-xs text-slate-600 dark:text-slate-400">
-                        {section.description}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                <div className="p-5 sm:p-6 space-y-6">
-                  {topicsWithLessons.map((topic) => (
-                    <div key={topic.id}>
-                      <div className="flex items-center gap-2 mb-3">
-                        <span className="w-2 h-2 rounded-full bg-[#FFD54A]" />
-                        <h3 className="font-bold text-base text-[#101827] dark:text-[#FFD54A]">
-                          {topic.title}
-                        </h3>
-                      </div>
-
-                      <div className="space-y-2.5 pl-0 sm:pl-4">
-                        {topic.lessons.map((lesson, idx) => (
-                          <Link
-                            key={lesson.id}
-                            href={`/lessons/${lesson.slug}`}
-                            className="group flex items-start sm:items-center justify-between gap-4 p-4 rounded-xl border border-slate-200/80 dark:border-white/10 bg-[#F5F3ED]/50 dark:bg-[#101827]/70 hover:bg-white dark:hover:bg-white/10 hover:border-[#43C6DB] hover:shadow-sm transition"
-                          >
-                            <div className="flex items-start gap-3.5 min-w-0">
-                              <span className="w-8 h-8 rounded-lg bg-[#101827] text-[#FFD54A] dark:bg-[#FFD54A]/15 dark:text-[#FFD54A] text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
-                                {toBengaliNumber(idx + 1)}
-                              </span>
-                              <div className="min-w-0">
-                                <div className="font-bold text-base text-[#101827] dark:text-white group-hover:text-[#0E6B7A] dark:group-hover:text-[#FFD54A] transition">
-                                  {lesson.title}
-                                </div>
-                                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 line-clamp-1 mt-0.5">
-                                  {lesson.summary}
-                                </p>
-                              </div>
-                            </div>
-                            <div className="hidden sm:flex items-center gap-3 shrink-0">
-                              <span className="inline-flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
-                                <Clock className="w-3.5 h-3.5" />
-                                {lesson.read_time}
-                              </span>
-                              <span className="text-xs font-bold text-[#0E6B7A] dark:text-[#43C6DB] group-hover:translate-x-1 transition-transform inline-flex items-center gap-1">
-                                পড়ুন <ArrowRight className="w-3.5 h-3.5" />
-                              </span>
-                            </div>
-                          </Link>
-                        ))}
-                      </div>
+                <button
+                  type="button"
+                  onClick={() => toggleSection(section.id)}
+                  aria-expanded={isOpen}
+                  className="w-full text-left px-5 sm:px-6 py-4 sm:py-5 bg-white dark:bg-[#1A2538] hover:bg-[#F5F3ED]/60 dark:hover:bg-[#1F2C42] transition flex items-center justify-between gap-4 group"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <span
+                      className={`w-11 h-11 rounded-2xl bg-gradient-to-br ${meta.accentBar} text-white flex items-center justify-center shrink-0 shadow-md ring-4 ring-slate-100 dark:ring-white/10 group-hover:scale-105 transition-transform`}
+                    >
+                      <GraduationCap className="w-5 h-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <h2 className="font-bold text-base sm:text-lg text-[#101827] dark:text-white group-hover:text-[#0E6B7A] dark:group-hover:text-[#FFD54A] transition leading-snug">
+                        {section.title}
+                      </h2>
+                      {section.description && (
+                        <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-1 mt-0.5">
+                          {section.description}
+                        </p>
+                      )}
                     </div>
-                  ))}
-                </div>
+                  </div>
+                  <div className="flex items-center gap-2.5 shrink-0">
+                    <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-200 tabular-nums">
+                      {toBengaliNumber(totalParts)} পাঠ
+                    </span>
+                    <span
+                      className={`w-9 h-9 rounded-full border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-white/5 flex items-center justify-center text-slate-600 dark:text-[#FFD54A] transition-transform duration-300 ${
+                        isOpen ? "rotate-180 bg-[#FFD54A]/20 border-[#FFD54A]/40" : ""
+                      }`}
+                    >
+                      <ChevronDown className="w-4 h-4" />
+                    </span>
+                  </div>
+                </button>
+
+                {isOpen && (
+                  <div className="p-5 sm:p-6 space-y-6 border-t border-slate-200/80 dark:border-slate-700/70 bg-slate-50/50 dark:bg-[#0B1120]/40">
+                    {topicsWithLessons.map((topic) => (
+                      <div key={topic.id}>
+                        <div className="flex items-center gap-2 mb-3">
+                          <span className="w-2 h-2 rounded-full bg-[#FFD54A]" />
+                          <h3 className="font-bold text-base text-[#101827] dark:text-[#FFD54A]">
+                            {topic.title}
+                          </h3>
+                        </div>
+
+                        <div className="space-y-2.5 pl-0 sm:pl-4">
+                          {topic.lessons.map((lesson, idx) => (
+                            <Link
+                              key={lesson.id}
+                              href={`/lessons/${lesson.slug}`}
+                              className="group flex items-start sm:items-center justify-between gap-4 p-4 rounded-xl border border-slate-200/80 dark:border-slate-700/70 bg-white dark:bg-[#1A2538] hover:border-[#43C6DB] hover:shadow-sm transition"
+                            >
+                              <div className="flex items-start gap-3.5 min-w-0">
+                                <span className="w-8 h-8 rounded-lg bg-[#101827] text-[#FFD54A] dark:bg-[#FFD54A]/15 dark:text-[#FFD54A] text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
+                                  {toBengaliNumber(idx + 1)}
+                                </span>
+                                <div className="min-w-0">
+                                  <div className="font-bold text-base text-[#101827] dark:text-white group-hover:text-[#0E6B7A] dark:group-hover:text-[#FFD54A] transition">
+                                    {lesson.title}
+                                  </div>
+                                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 line-clamp-1 mt-0.5">
+                                    {lesson.summary}
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="hidden sm:flex items-center gap-3 shrink-0">
+                                <span className="inline-flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
+                                  <Clock className="w-3.5 h-3.5" />
+                                  {lesson.read_time}
+                                </span>
+                                <span className="text-xs font-bold text-[#0E6B7A] dark:text-[#43C6DB] group-hover:translate-x-1 transition-transform inline-flex items-center gap-1">
+                                  পড়ুন <ArrowRight className="w-3.5 h-3.5" />
+                                </span>
+                              </div>
+                            </Link>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </section>
             );
           })}
